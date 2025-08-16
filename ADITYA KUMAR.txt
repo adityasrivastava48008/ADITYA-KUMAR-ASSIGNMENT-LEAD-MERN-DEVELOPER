@@ -1,0 +1,271 @@
+Answer 2 - 
+/**
+ * @param {number[]} nums - Array of integers
+ * @param {number} target - Target sum
+ * @return {number[]} - Indices of the two numbers that add up to target
+ */
+function twoSum(nums, target) {
+    // Input validation
+    if (!Array.isArray(nums) || nums.length < 2) {
+        throw new Error("Input array must contain at least two numbers");
+    }
+    if (!Number.isInteger(target)) {
+        throw new Error("Target must be an integer");
+    }
+    
+    // Create a hash map to store number-index pairs
+    const numMap = new Map();
+    
+    // Iterate through the array
+    for (let i = 0; i < nums.length; i++) {
+        // Validate current number
+        if (!Number.isInteger(nums[i])) {
+            throw new Error(`Invalid number at index ${i}`);
+        }
+        
+        // Calculate the complement needed
+        const complement = target - nums[i];
+        
+        // Check if complement exists in hash map
+        if (numMap.has(complement)) {
+            return [numMap.get(complement), i];
+        }
+        
+        // Store current number and its index
+        numMap.set(nums[i], i);
+    }
+    
+    // No solution found
+    throw new Error("No two numbers add up to the target");
+}
+
+Answer 3
+db.sales.aggregate([
+    // Unwind the items array to process each item individually
+    {
+        $unwind: "$items"
+    },
+    // Calculate revenue per item and group by store and month
+    {
+        $group: {
+            _id: {
+                store: "$store",
+                month: {
+                    $dateToString: {
+                        format: "%Y-%m",
+                        date: "$date"
+                    }
+                }
+            },
+            totalRevenue: {
+                $sum: {
+                    $multiply: ["$items.quantity", "$items.price"]
+                }
+            },
+            prices: {
+                $push: "$items.price"
+            }
+        }
+    },
+    // Calculate average price and format output
+    {
+        $project: {
+            _id: 0,
+            store: "$_id.store",
+            month: "$_id.month",
+            totalRevenue: 1,
+            averagePrice: {
+                $avg: "$prices"
+            }
+        }
+    },
+    // Sort by store and then by month
+    {
+        $sort: {
+            store: 1,
+            month: 1
+        }
+    }
+])
+
+Answer 4
+import React, { useState, useEffect } from 'react';
+
+// Main TodoApp component
+function TodoApp() {
+  const [todos, setTodos] = useState([]);
+  const [filter, setFilter] = useState('all');
+
+  // Load todos from localStorage or fetch initial from API if not present
+  useEffect(() => {
+    const storedTodos = localStorage.getItem('todos');
+    if (storedTodos) {
+      setTodos(JSON.parse(storedTodos));
+    } else {
+      // Fetch initial todos from the API
+      fetch('https://dummyjson.com/todos?limit=5')
+        .then((res) => res.json())
+        .then((data) => {
+          const initialTodos = data.todos.map((todo) => ({
+            id: todo.id,
+            text: todo.todo,
+            completed: todo.completed,
+          }));
+          setTodos(initialTodos);
+          localStorage.setItem('todos', JSON.stringify(initialTodos));
+        })
+        .catch((error) => {
+          console.error('Error fetching initial todos:', error);
+        });
+    }
+  }, []);
+
+  // Persist todos to localStorage whenever they change
+  useEffect(() => {
+    if (todos.length > 0) {
+      localStorage.setItem('todos', JSON.stringify(todos));
+    }
+  }, [todos]);
+
+  // Add a new task
+  const addTodo = (text) => {
+    if (!text.trim()) return;
+    const newTodo = {
+      id: Date.now(), // Generate unique ID locally
+      text,
+      completed: false,
+    };
+    setTodos([...todos, newTodo]);
+  };
+
+  // Toggle task completion
+  const toggleComplete = (id) => {
+    setTodos(
+      todos.map((todo) =>
+        todo.id === id ? { ...todo, completed: !todo.completed } : todo
+      )
+    );
+  };
+
+  // Delete a task
+  const deleteTodo = (id) => {
+    setTodos(todos.filter((todo) => todo.id !== id));
+  };
+
+  // Filter todos based on current filter
+  const filteredTodos = todos.filter((todo) => {
+    if (filter === 'completed') return todo.completed;
+    if (filter === 'pending') return !todo.completed;
+    return true;
+  });
+
+  return (
+    <div style={{ maxWidth: '600px', margin: '0 auto', padding: '20px' }}>
+      <h1>To-Do List</h1>
+      <AddTodo onAdd={addTodo} />
+      <Filter currentFilter={filter} onFilterChange={setFilter} />
+      <TodoList
+        todos={filteredTodos}
+        onToggleComplete={toggleComplete}
+        onDelete={deleteTodo}
+      />
+    </div>
+  );
+}
+
+// AddTodo component
+function AddTodo({ onAdd }) {
+  const [input, setInput] = useState('');
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    onAdd(input);
+    setInput('');
+  };
+
+  return (
+    <form onSubmit={handleSubmit} style={{ marginBottom: '20px' }}>
+      <input
+        type="text"
+        value={input}
+        onChange={(e) => setInput(e.target.value)}
+        placeholder="Add a new task"
+        style={{ padding: '10px', width: '70%', marginRight: '10px' }}
+      />
+      <button type="submit" style={{ padding: '10px' }}>
+        Add
+      </button>
+    </form>
+  );
+}
+
+// Filter component
+function Filter({ currentFilter, onFilterChange }) {
+  return (
+    <div style={{ marginBottom: '20px' }}>
+      <button
+        onClick={() => onFilterChange('all')}
+        style={{ marginRight: '10px', fontWeight: currentFilter === 'all' ? 'bold' : 'normal' }}
+      >
+        All
+      </button>
+      <button
+        onClick={() => onFilterChange('completed')}
+        style={{ marginRight: '10px', fontWeight: currentFilter === 'completed' ? 'bold' : 'normal' }}
+      >
+        Completed
+      </button>
+      <button
+        onClick={() => onFilterChange('pending')}
+        style={{ fontWeight: currentFilter === 'pending' ? 'bold' : 'normal' }}
+      >
+        Pending
+      </button>
+    </div>
+  );
+}
+
+// TodoList component
+function TodoList({ todos, onToggleComplete, onDelete }) {
+  return (
+    <ul style={{ listStyleType: 'none', padding: 0 }}>
+      {todos.map((todo) => (
+        <TodoItem
+          key={todo.id}
+          todo={todo}
+          onToggleComplete={onToggleComplete}
+          onDelete={onDelete}
+        />
+      ))}
+    </ul>
+  );
+}
+
+// TodoItem component
+function TodoItem({ todo, onToggleComplete, onDelete }) {
+  return (
+    <li
+      style={{
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        padding: '10px',
+        borderBottom: '1px solid #ccc',
+        textDecoration: todo.completed ? 'line-through' : 'none',
+      }}
+    >
+      <span
+        onClick={() => onToggleComplete(todo.id)}
+        style={{ cursor: 'pointer', flex: 1 }}
+      >
+        {todo.text}
+      </span>
+      <button onClick={() => onDelete(todo.id)} style={{ padding: '5px' }}>
+        Delete
+      </button>
+    </li>
+  );
+}
+
+export default TodoApp;
+
